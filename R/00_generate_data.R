@@ -2,7 +2,7 @@ library(tidyverse)
 
 set.seed(42)
 
-# 1. Catalogue produits
+#Catalogue produits
 products <- tibble(
   product_id = sprintf("P%03d", 1:50),
   category = sample(c("Alimentaire", "Hygiène", "Électronique", "Maison"), 50, replace = TRUE),
@@ -12,7 +12,7 @@ products <- tibble(
 ) |>
   select(-margin_rate)
 
-# 2. Stocks par magasin
+#Stocks par magasin
 stores <- c("Magasin_A", "Magasin_B", "Magasin_C")
 stocks <- expand_grid(store_id = stores, product_id = products$product_id) |>
   mutate(
@@ -20,7 +20,7 @@ stocks <- expand_grid(store_id = stores, product_id = products$product_id) |>
     reorder_level = sample(10:35, n(), replace = TRUE)
   )
 
-# 3. Ventes sur 12 mois
+#Ventes sur 12 mois
 sales <- tibble(
   sale_id = sprintf("S%05d", 1:1500),
   sale_date = sample(seq.Date(as.Date("2025-01-01"), as.Date("2025-12-31"), by = "day"), 1500, replace = TRUE),
@@ -30,12 +30,12 @@ sales <- tibble(
   discount_pct = sample(c(0, 0, 0, 0.05, 0.10, 0.25), 1500, replace = TRUE)
 )
 
-# 4. Injection d'anomalies réalistes (à détecter en Étape 3 et 4)
+#Injection d'anomalies réalistes (à détecter en Étape 3 et 4)
 sales$qty_sold[sample(1:nrow(sales), 12)] <- NA
 sales$discount_pct[sample(1:nrow(sales), 8)] <- 0.85   # remises excessives -> marge négative
 stocks$stock_qty[sample(1:nrow(stocks), 5)] <- -10     # erreur de saisie d'inventaire
 
-# 5. Sauvegarde dans data/raw/
+#Sauvegarde dans data/raw/
 write_csv(products, "data/raw/products.csv")
 write_csv(stocks, "data/raw/stocks.csv")
 write_csv(sales, "data/raw/sales.csv")
