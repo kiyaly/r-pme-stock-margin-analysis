@@ -16,7 +16,7 @@ politique de remise et réapprovisionnement :
 ##Structure du dépôt
 
 ```text
-r-sme-stock-margin-analysis/
+r-pme-stock-margin-analysis/
 +-- README.md
 +-- .gitignore
 +-- data/
