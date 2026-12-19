@@ -1,4 +1,4 @@
-store_id,product_id,stock_qty,reorder_level
+store_id,product_id,stock_qty,niveau_reap
 Magasin_A,P001,41,10
 Magasin_A,P002,96,13
 Magasin_A,P003,24,22

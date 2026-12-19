@@ -1,4 +1,4 @@
-sale_id,sale_date,store_id,product_id,qty_sold,discount_pct
+sale_id,sale_date,store_id,product_id,qty_vendue,remise_pct
 S00001,2025-05-03,Magasin_B,P020,3,0
 S00002,2025-12-01,Magasin_A,P004,7,0.05
 S00003,2025-12-03,Magasin_B,P016,14,0.1

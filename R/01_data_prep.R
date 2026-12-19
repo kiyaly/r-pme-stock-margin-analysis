@@ -1,80 +1,85 @@
 library(tidyverse)
 
-#Chargement des données brutes
-products <- read_csv("data/raw/products.csv", show_col_types=FALSE)
-stocks <- read_csv("data/raw/stocks.csv", show_col_types=FALSE)
-sales <- read_csv("data/raw/sales.csv", show_col_types=FALSE)
+#Chargement des données brutes depuis data/brute/ (sans modification)
+produits <- read_csv("data/brute/products.csv", show_col_types = FALSE)
+stocks   <- read_csv("data/brute/stocks.csv", show_col_types = FALSE)
+ventes   <- read_csv("data/brute/sales.csv", show_col_types = FALSE)
 
 #Contrôles qualité et nettoyage des catalogues
-products_clean <- products |>
+produits_propres <- produits |>
   distinct(product_id, .keep_all = TRUE) |>
   mutate(
     product_id = as.character(product_id),
-    category = as.factor(category),
-    unit_cost = as.numeric(unit_cost),
-    unit_price = as.numeric(unit_price)
+    categorie  = as.factor(categorie),
+    cout_unit  = as.numeric(cout_unit),
+    prix_unit  = as.numeric(prix_unit)
   ) |>
-  filter(!is.na(product_id), unit_cost > 0, unit_price > 0)
+  filter(!is.na(product_id), cout_unit > 0, prix_unit > 0)
 
-stocks_clean <- stocks |>
+stocks_propres <- stocks |>
   mutate(
-    store_id = as.factor(store_id),
-    product_id = as.character(product_id),
-    stock_qty = as.numeric(stock_qty),
-    reorder_level = as.numeric(reorder_level),
-    stock_anomaly_flag = stock_qty < 0
+    store_id            = as.factor(store_id),
+    product_id          = as.character(product_id),
+    stock_qty           = as.numeric(stock_qty),
+    niveau_reap         = as.numeric(niveau_reap),
+    anomalie_stock_flag = stock_qty < 0
   ) |>
-  #On conserve la trace de l'anomalie tout en neutralisant le negatif pour le calcul
-  mutate(stock_qty_clean = if_else(stock_qty < 0, 0, stock_qty))
+  # On conserve la trace de l'anomalie tout en neutralisant le négatif pour le calcul
+  mutate(stock_qty_propre = if_else(stock_qty < 0, 0, stock_qty))
 
 #Nettoyage et typage des ventes
-sales_audit <- sales |>
+ventes_audit <- ventes |>
   mutate(
-    sale_id = as.character(sale_id),
-    sale_date = as.Date(sale_date),
-    store_id = as.factor(store_id),
+    sale_id    = as.character(sale_id),
+    sale_date  = as.Date(sale_date),
+    store_id   = as.factor(store_id),
     product_id = as.character(product_id),
-    qty_sold = as.numeric(qty_sold),
-    discount_pct = as.numeric(discount_pct)
+    qty_vendue = as.numeric(qty_vendue),
+    remise_pct = as.numeric(remise_pct)
   )
 
-message("Ventes avec qty_sold manquant : ", sum(is.na(sales_audit$qty_sold)))
-message("Ventes avec remise > 50% : ", sum(sales_audit$discount_pct > 0.5, na.rm = TRUE))
-message("Stocks négatifs détectés : ", sum(stocks_clean$stock_anomaly_flag, na.rm = TRUE))
+message("Ventes avec qty_vendue manquant : ", sum(is.na(ventes_audit$qty_vendue)))
+message("Ventes avec remise > 50 % : ", sum(ventes_audit$remise_pct > 0.5, na.rm = TRUE))
+message("Stocks négatifs détectés : ", sum(stocks_propres$anomalie_stock_flag, na.rm = TRUE))
 
-sales_clean <- sales_audit |>
-  filter(!is.na(qty_sold), qty_sold > 0) |>
+ventes_propres <- ventes_audit |>
+  filter(!is.na(qty_vendue), qty_vendue > 0) |>
   mutate(
-    discount_pct = pmin(pmax(discount_pct, 0), 1),
-    high_discount = discount_pct > 0.5,
-    month = floor_date(sale_date, "month")
+    remise_pct     = pmin(pmax(remise_pct, 0), 1),
+    remise_elevee  = remise_pct > 0.5,
+    mois           = floor_date(sale_date, "month")
   )
 
-
-#Jointure et calcul des métriques métier 
-sales_enriched <- sales_clean |>
-  left_join(products_clean, by="product_id") |>
-  left_join(stocks_clean, by=c("store_id", "product_id")) |>
+#Jointures et calcul des métriques métier (en FCFA)
+ventes_enrichies <- ventes_propres |>
+  left_join(produits_propres, by = "product_id") |>
+  left_join(stocks_propres, by = c("store_id", "product_id")) |>
   mutate(
-    gross_revenue = qty_sold * unit_price,
-    net_unit_price = unit_price * (1 - discount_pct),
-    net_revenue = qty_sold * net_unit_price,
-    total_cost = qty_sold * unit_cost, 
-    gross_margin = net_revenue - total_cost,
-    margin_rate = if_else(net_revenue > 0, gross_margin / net_revenue, NA_real_),
-    margin_status = case_when(
-      gross_margin < 0 ~ "Marge négative",
-      margin_rate < 0.15 ~ "Marge faible",
-      TRUE ~ "Saine"
+    ca_brut_fcfa = qty_vendue * prix_unit,
+    prix_unitaire_net = prix_unit * (1 - remise_pct),
+    ca_net_fcfa   = round(qty_vendue * prix_unitaire_net),
+    cout_total_fcfa  = round(qty_vendue * cout_unit),
+    marge_brute_fcfa = ca_net_fcfa - cout_total_fcfa,
+    taux_marge_reel  = if_else(ca_net_fcfa > 0, marge_brute_fcfa / ca_net_fcfa, NA_real_),
+    statut_marge    = case_when(
+      marge_brute_fcfa < 0  ~ "Marge négative",
+      taux_marge_reel < 0.15 ~ "Marge faible",
+      TRUE                   ~ "Saine"
     ),
-    reorder_alert = stock_qty_clean <= reorder_level
-    
+    alerte_reappro    = stock_qty_propre <= niveau_reap
   )
 
-#Sauvegarde des sorties préparées 
-write_rds(sales_enriched, "data/processed/sales_enriched.rds")
-write_rds(stocks_clean, "data/processed/stocks_clean.rds")
-write_csv(sales_enriched, "data/processed/sales_enriched.csv")
+#Sauvegarde des sorties préparées
+dir.create("data/traiter", recursive = TRUE, showWarnings = FALSE)
+write_rds(ventes_enrichies, "data/traiter/ventes_enrichies.rds")
+write_rds(stocks_propres,   "data/traiter/stocks_propres.rds")
+write_csv(ventes_enrichies, "data/traiter/ventes_enrichies.csv")
 
-glimpse(sales_enriched)
-message("Préparation terminée : fichiers enregistrés dans data/processed/")
+#Contrôles rapides de cohérence
+stopifnot(
+  nrow(ventes_enrichies) > 0,
+  all(!is.na(ventes_enrichies$marge_brute_fcfa))
+)
+
+glimpse(ventes_enrichies)
+message("Préparation terminée : fichiers enregistrés dans data/processed/ (unité : FCFA)")
