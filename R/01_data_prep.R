@@ -82,4 +82,4 @@ stopifnot(
 )
 
 glimpse(ventes_enrichies)
-message("Préparation terminée : fichiers enregistrés dans data/processed/ (unité : FCFA)")
+message("Préparation terminée : fichiers enregistrés dans data/traiter/")
