@@ -1,7 +1,7 @@
 #Analyse des stocks et des marges d'une PME (R / tidyverse)
 
 Mini-projet d'analyse exploratoire et de contrôle de gestion réalisé en *R* 
-dans le prolongement de la formation Udemy *Programmer en R pour la Data Science de A à Z* [Certificat de fin de formation](ude.my/UC-a3841126-4a7e-4b8f-9a8f-2bb659c2ae66). 
+dans le prolongement de la formation Udemy *Programmer en R pour la Data Science de A à Z* [Certificat de fin de formation](https://ude.my/UC-a3841126-4a7e-4b8f-9a8f-2bb659c2ae66). 
 L'objectif est de transformer des données brutes de catalogue, d'inventaire et de ventes en indicateurs 
 fiables pour détecter les remises destructrices de marge et les anomalies de stock.
 
